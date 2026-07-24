@@ -1,0 +1,23 @@
+using "platforms/boards/nrf52840dk_nrf52840.repl"
+
+// SPI3 ("arduino_spi" in Zephyr's nrf52840dk devicetree), used by the
+// "link_board_eth" shield to attach an ENC424J600. Not wired in the stock
+// board file, which only instantiates spi2.
+spi3: SPI.NRF52840_SPI @ sysbus 0x4002F000
+    easyDMA: true
+    -> nvic@0x2F
+
+// IRQ on gpio1 11 = Arduino header D9, matching the shield's
+// `int-gpios = <&arduino_header ARDUINO_HEADER_R3_D9 GPIO_ACTIVE_LOW>`.
+ethernet: Network.ENC424J600 @ spi3
+    -> gpio1@11
+
+// Chip select (D10 / gpio1 12) is a plain software-toggled GPIO, per the
+// shield's `cs-gpios = <&arduino_header ARDUINO_HEADER_R3_D10 GPIO_ACTIVE_LOW>`
+// - not modeled by SPI.NRF52840_SPI itself. Zephyr's nrfx SPIM driver splits
+// asymmetric tx/rx transfers (every register read) into several separate
+// EasyDMA bursts while holding this GPIO low across all of them, so
+// ENC424J600's multi-byte auto-incrementing reads/writes must key off this
+// pin (via IGPIOReceiver), not off individual burst completions.
+gpio1:
+    12 -> ethernet@0

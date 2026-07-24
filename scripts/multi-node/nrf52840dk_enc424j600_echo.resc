@@ -1,0 +1,18 @@
+:name: Two-node nRF52840 DK + ENC424J600 UDP echo
+:description: Zephyr echo_server/echo_client over ENC424J600 (link_board_eth shield), static IPv4, no DHCP needed. Success: client logs "UDP: Exchanged N packets".
+
+emulation CreateSwitch "switch"
+
+$name="server"
+$bin=@/home/alex/projects-opensource/nrf54-playground/enc424j600_echo_server.elf
+i @scripts/single-node/nrf52840dk_enc424j600.resc
+connector Connect spi3.ethernet switch
+
+mach clear
+
+$name="client"
+$bin=@/home/alex/projects-opensource/nrf54-playground/enc424j600_echo_client.elf
+i @scripts/single-node/nrf52840dk_enc424j600.resc
+connector Connect spi3.ethernet switch
+
+mach clear
